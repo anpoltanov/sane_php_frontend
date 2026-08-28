@@ -57,4 +57,10 @@ vendor/bin/phpunit
 
 Set `SCAN_MOCK=1` in `.env.local` to use a fixture image instead of a physical scanner.
 
+Local PHP server (serves Encore assets from `public/build`):
+
+```bash
+php -S 127.0.0.1:8000 -t public public/router.php
+```
+
 To run the stack in Docker instead of pulling GHCR, copy `compose.override.yaml.dist` to `compose.override.yaml` (gitignored) and use `docker compose up --build`. The override builds the `dev` target locally.

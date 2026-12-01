@@ -91,12 +91,13 @@ COPY ./etc /var/www/html/etc
 COPY ./public /var/www/html/public
 COPY ./src /var/www/html/src
 COPY ./templates /var/www/html/templates
-RUN mkdir -p var/log
+RUN mkdir -p var/cache var/log
 RUN chown -R www-data:www-data var
 
 COPY ./.env /var/www/html/.env
 COPY ./composer.json /var/www/html/composer.json
 COPY ./composer.lock /var/www/html/composer.lock
+COPY ./symfony.lock /var/www/html/symfony.lock
 
 ################################################################################
 # Test image (includes PHPUnit)
@@ -125,6 +126,7 @@ COPY --from=assets /app/public/build /var/www/html/public/build
 
 USER root
 RUN chown -R www-data:www-data /var/www/html
+COPY --chmod=755 ./bin/docker-entrypoint /usr/local/bin/app-entrypoint
 USER www-data
 
 # --no-dev omits WebProfilerBundle / DebugBundle. Skip Composer auto-scripts:
@@ -141,5 +143,10 @@ ENV APP_DEBUG=0
 
 # REDIS_URL is only for this build step (prod cache config requires the env var).
 # It is not an ENV instruction and is not stored in the image.
-RUN REDIS_URL=redis://127.0.0.1 php bin/console assets:install --env=prod --no-debug
+RUN REDIS_URL=redis://127.0.0.1 php bin/console assets:install --env=prod --no-debug \
+    && REDIS_URL=redis://127.0.0.1 php bin/console cache:warmup --env=prod --no-debug
+
+# Drop a persisted var/cache overlay (see bin/docker-entrypoint) before Apache starts.
+ENTRYPOINT ["/usr/local/bin/app-entrypoint"]
+CMD ["apache2-foreground"]
 

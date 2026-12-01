@@ -14,7 +14,10 @@ services:
     depends_on:
       - redis
     volumes:
-      - php_var:/var/www/html/var
+      # Persist Apache logs only. Do not mount all of /var/www/html/var: a named
+      # volume overlays the image cache and can keep a dumped prod container from
+      # an older image (ClassNotFoundError for removed bundles).
+      - php_var_log:/var/www/html/var/log
       # Host-specific Apache vhost and SANE scanner hosts (not baked into the image).
       - ./etc/apache2/docker-backend.conf:/etc/apache2/sites-enabled/000-default.conf:ro
       - ./etc/sane.d/net.conf:/etc/sane.d/net.conf:ro
@@ -49,5 +52,5 @@ networks:
 volumes:
   redis_data:
     name: sane_php_frontend-redis_data
-  php_var:
-    name: sane_php_frontend-php_var
+  php_var_log:
+    name: sane_php_frontend-php_var_log

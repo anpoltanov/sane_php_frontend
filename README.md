@@ -20,6 +20,8 @@ Version 0.2 contains essential functionality for listing scanners, acquiring ava
 
 The production image is environment-independent: it does not bake in secrets, Redis URLs, scanner hosts, or a site vhost. GitHub Actions publishes it to [`ghcr.io/anpoltanov/sane_php_frontend:latest`](https://github.com/anpoltanov/sane_php_frontend/pkgs/container/sane_php_frontend) on each push to `master` (that tag only). Compose pulls that image; it does not build locally. Set config at deploy via Compose `environment:` and the bind-mounts above.
 
+Compose persists Apache logs in `sane_php_frontend-php_var_log` (`var/log` only). Do not mount all of `/var/www/html/var`: that overlays Symfony’s dumped container and can 500 after an image upgrade (for example `ControllerListener` from the removed Sensio FrameworkExtraBundle). Existing `compose.yaml` files that still mount `php_var:/var/www/html/var` keep working — the image entrypoint deletes `var/cache` and warms a prod container on start. You can remove the old volume with `docker volume rm sane_php_frontend-php_var`.
+
 ### Environment variables
 
 Symfony loads committed `.env*` files only as fallbacks. **Real** variables from Compose `environment:`, systemd, or the shell always win.

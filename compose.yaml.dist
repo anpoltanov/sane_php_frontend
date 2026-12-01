@@ -4,10 +4,8 @@ name: sane_php_frontend
 services:
   php:
     container_name: sane_php_frontend-php
-    build:
-      context: .
-      target: prod
-    image: sane_php_frontend/php:prod
+    # Published by GitHub Actions on each push to master (tag `latest` only).
+    image: ghcr.io/anpoltanov/sane_php_frontend:latest
     ports:
       - "80:80"
     restart: always

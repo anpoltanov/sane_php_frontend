@@ -1,11 +1,13 @@
 version: ''
 
+# Local development only. Overrides compose.yaml so php is built here
+# (dev target) instead of pulling ghcr.io/anpoltanov/sane_php_frontend:latest.
 services:
   php:
     build:
       context: .
-      target: dev # change me
-    image: sane_php_frontend/php:dev # change me
+      target: dev
+    image: sane_php_frontend/php:dev
     restart: no
     #        user: "1000:1000"
     volumes:

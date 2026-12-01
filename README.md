@@ -16,9 +16,9 @@ Version 0.2 contains essential functionality for listing scanners, acquiring ava
 4. Create `etc/sane.d/net.conf` from `etc/sane.d/net.conf.dist`.
    Edit saned hosts to addresses where your SANE backend is placed.
    For further information on SANE over network see https://wiki.debian.org/SaneOverNetwork#socket
-5. `docker compose up -d --build`
+5. `docker compose pull && docker compose up -d`
 
-The production image is environment-independent: it does not bake in secrets, Redis URLs, scanner hosts, or a site vhost. GitHub Actions publishes it to GHCR. Set config at deploy via Compose `environment:` and the bind-mounts above.
+The production image is environment-independent: it does not bake in secrets, Redis URLs, scanner hosts, or a site vhost. GitHub Actions publishes it to [`ghcr.io/anpoltanov/sane_php_frontend:latest`](https://github.com/anpoltanov/sane_php_frontend/pkgs/container/sane_php_frontend) on each push to `master` (that tag only). Compose pulls that image; it does not build locally. Set config at deploy via Compose `environment:` and the bind-mounts above.
 
 ### Environment variables
 
@@ -52,3 +52,5 @@ composer install
 npm ci && npm run build
 vendor/bin/phpunit
 ```
+
+To run the stack in Docker instead of pulling GHCR, copy `compose.override.yaml.dist` to `compose.override.yaml` (gitignored) and use `docker compose up --build`. The override builds the `dev` target locally.

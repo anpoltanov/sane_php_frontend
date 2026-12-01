@@ -127,11 +127,10 @@ USER root
 RUN chown -R www-data:www-data /var/www/html
 USER www-data
 
-# Install while the copied .env still has APP_ENV=dev so Composer auto-scripts
-# (cache:clear) use the filesystem cache and do not need Redis at build time.
+# --no-dev omits WebProfilerBundle / DebugBundle. Skip Composer auto-scripts:
+# cache:clear would otherwise boot APP_ENV=dev from the copied .env and crash.
 RUN --mount=type=cache,target=/tmp/cache \
-    composer install --no-dev --optimize-autoloader --no-interaction
-RUN php bin/console assets:install --env=prod --no-debug
+    composer install --no-dev --optimize-autoloader --no-interaction --no-scripts
 
 # Replace local-dev .env so the image does not ship APP_ENV=dev or REDIS_URL.
 # Compose / systemd environment variables still override these values at runtime.
@@ -139,4 +138,8 @@ COPY --chown=www-data:www-data ./.env.prod /var/www/html/.env
 
 ENV APP_ENV=prod
 ENV APP_DEBUG=0
+
+# REDIS_URL is only for this build step (prod cache config requires the env var).
+# It is not an ENV instruction and is not stored in the image.
+RUN REDIS_URL=redis://127.0.0.1 php bin/console assets:install --env=prod --no-debug
 

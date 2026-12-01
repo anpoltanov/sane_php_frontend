@@ -126,7 +126,6 @@ COPY --from=assets /app/public/build /var/www/html/public/build
 
 USER root
 RUN chown -R www-data:www-data /var/www/html
-COPY --chmod=755 ./bin/docker-entrypoint /usr/local/bin/app-entrypoint
 USER www-data
 
 # --no-dev omits WebProfilerBundle / DebugBundle. Skip Composer auto-scripts:
@@ -143,10 +142,9 @@ ENV APP_DEBUG=0
 
 # REDIS_URL is only for this build step (prod cache config requires the env var).
 # It is not an ENV instruction and is not stored in the image.
+# cache:warmup bakes the prod dump into the image. Compose must not mount a
+# named volume over /var/www/html/var (persist var/log only) or that dump is
+# replaced by a stale overlay that Symfony prod will not rebuild.
 RUN REDIS_URL=redis://127.0.0.1 php bin/console assets:install --env=prod --no-debug \
     && REDIS_URL=redis://127.0.0.1 php bin/console cache:warmup --env=prod --no-debug
-
-# Drop a persisted var/cache overlay (see bin/docker-entrypoint) before Apache starts.
-ENTRYPOINT ["/usr/local/bin/app-entrypoint"]
-CMD ["apache2-foreground"]
 

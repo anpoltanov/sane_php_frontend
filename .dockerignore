@@ -6,3 +6,10 @@ node_modules
 .phpunit.cache
 public/build
 npm-debug.log
+.env.local
+.env.*.local
+compose.yaml
+compose.override.yaml
+# Local deploy overrides; the image uses the committed .dist files.
+etc/apache2/docker-backend.conf
+etc/sane.d/net.conf

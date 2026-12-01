@@ -11,4 +11,6 @@ connect_timeout = 60
 # If you list "localhost" then your backends can be accessed either
 # directly or through the net backend.  Going through the net backend
 # may be necessary to access devices that need special privileges.
-192.168.1.2 # example
+# Do not bake real scanner IPs into the image; add hosts at deploy
+# (bind-mount this file, or copy it to etc/sane.d/net.conf).
+# 192.168.1.2

@@ -91,12 +91,13 @@ COPY ./etc /var/www/html/etc
 COPY ./public /var/www/html/public
 COPY ./src /var/www/html/src
 COPY ./templates /var/www/html/templates
-RUN mkdir -p var/log
+RUN mkdir -p var/cache var/log
 RUN chown -R www-data:www-data var
 
 COPY ./.env /var/www/html/.env
 COPY ./composer.json /var/www/html/composer.json
 COPY ./composer.lock /var/www/html/composer.lock
+COPY ./symfony.lock /var/www/html/symfony.lock
 
 ################################################################################
 # Test image (includes PHPUnit)
@@ -141,5 +142,9 @@ ENV APP_DEBUG=0
 
 # REDIS_URL is only for this build step (prod cache config requires the env var).
 # It is not an ENV instruction and is not stored in the image.
-RUN REDIS_URL=redis://127.0.0.1 php bin/console assets:install --env=prod --no-debug
+# cache:warmup bakes the prod dump into the image. Compose must not mount a
+# named volume over /var/www/html/var (persist var/log only) or that dump is
+# replaced by a stale overlay that Symfony prod will not rebuild.
+RUN REDIS_URL=redis://127.0.0.1 php bin/console assets:install --env=prod --no-debug \
+    && REDIS_URL=redis://127.0.0.1 php bin/console cache:warmup --env=prod --no-debug
 

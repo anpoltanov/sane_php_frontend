@@ -12,11 +12,13 @@ Version 0.2 contains essential functionality for listing scanners, acquiring ava
    Edit ports for the _php_ service if needed (you may want to place this app behind a proxy).
 2. Set a real `APP_SECRET` in `compose.yaml` (see [Environment variables](#environment-variables)).
 3. Create `etc/apache2/docker-backend.conf` from `etc/apache2/docker-backend.conf.dist`.
-   Edit _ServerAlias_ and _ServerAdmin_.
+   Edit _ServerAlias_ and _ServerAdmin_. Compose bind-mounts this file into the container.
 4. Create `etc/sane.d/net.conf` from `etc/sane.d/net.conf.dist`.
    Edit saned hosts to addresses where your SANE backend is placed.
    For further information on SANE over network see https://wiki.debian.org/SaneOverNetwork#socket
 5. `docker compose up -d --build`
+
+The production image is environment-independent: it does not bake in secrets, Redis URLs, scanner hosts, or a site vhost. GitHub Actions publishes it to GHCR. Set config at deploy via Compose `environment:` and the bind-mounts above.
 
 ### Environment variables
 
@@ -25,18 +27,18 @@ Symfony loads committed `.env*` files only as fallbacks. **Real** variables from
 | File / source | Purpose |
 |---------------|---------|
 | `.env` | Local CLI defaults (`composer`, `phpunit`, `php -S`). `APP_ENV=dev`. Not used as-is in the production image. |
-| `.env.prod` | Production defaults. Copied over `.env` in the production Docker image. |
+| `.env.prod` | Production defaults copied over `.env` in the image (`APP_ENV=prod`, placeholder `APP_SECRET` only). |
 | `compose.yaml` `environment:` | What you set at deploy. Overrides everything in the image. |
 | `.env.local` | Uncommitted local overrides. Do not copy secrets into the image. |
 
-The production image sets `APP_ENV=prod` and `APP_DEBUG=0`, and ships a **placeholder** `APP_SECRET`. You must replace that secret at deploy.
+The production image sets `APP_ENV=prod` and `APP_DEBUG=0`, and ships a **placeholder** `APP_SECRET`. You must replace that secret at deploy. `REDIS_URL` is not stored in the image.
 
 | Variable | Required at deploy | Default | Notes |
 |----------|--------------------|---------|--------|
 | `APP_ENV` | No | `prod` in the prod image and Compose; `dev` in `.env` for local CLI | Do not run the public container as `dev`. |
 | `APP_DEBUG` | No | `0` in prod | Keep `0` in production. |
 | `APP_SECRET` | **Yes** | `ThisTokenIsNotSoSecretChangeIt` | Used for CSRF and session signing. Generate with `openssl rand -hex 32` and put it in `compose.yaml`. |
-| `REDIS_URL` | If you change Redis | `redis://sane_php_frontend-redis` | Must match the Redis Compose service hostname. |
+| `REDIS_URL` | **Yes** in prod | `redis://sane_php_frontend-redis` in Compose | Must match the Redis hostname. Not baked into the image. |
 | `TZ` | No | `Europe/Moscow` in Compose | Container timezone. |
 
 Do not commit a real `APP_SECRET`. `compose.yaml` is gitignored after you copy it from the dist file.

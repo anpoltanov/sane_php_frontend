@@ -34,9 +34,11 @@ RUN set -eux; \
     done
 
 RUN a2enmod rewrite
-COPY ./etc/apache2/docker-backend.conf /etc/apache2/sites-enabled/000-default.conf
+# Use committed .dist templates so the image builds in CI and stays
+# environment-independent. Bind-mount local copies at deploy if needed.
+COPY ./etc/apache2/docker-backend.conf.dist /etc/apache2/sites-enabled/000-default.conf
 COPY ./etc/sane.d/dll.conf /etc/sane.d/dll.conf
-COPY ./etc/sane.d/net.conf /etc/sane.d/net.conf
+COPY ./etc/sane.d/net.conf.dist /etc/sane.d/net.conf
 
 ################################################################################
 # Dev: Xdebug, Symfony CLI, extra tools (not in prod)
@@ -129,7 +131,7 @@ RUN --mount=type=cache,target=/tmp/cache \
     composer install --no-dev --optimize-autoloader --no-interaction
 RUN php bin/console assets:install --env=prod --no-debug
 
-# Replace local-dev .env so the image does not ship APP_ENV=dev.
+# Replace local-dev .env so the image does not ship APP_ENV=dev or REDIS_URL.
 # Compose / systemd environment variables still override these values at runtime.
 COPY --chown=www-data:www-data ./.env.prod /var/www/html/.env
 

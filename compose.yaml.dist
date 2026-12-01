@@ -17,6 +17,9 @@ services:
       - redis
     volumes:
       - php_var:/var/www/html/var
+      # Host-specific Apache vhost and SANE scanner hosts (not baked into the image).
+      - ./etc/apache2/docker-backend.conf:/etc/apache2/sites-enabled/000-default.conf:ro
+      - ./etc/sane.d/net.conf:/etc/sane.d/net.conf:ro
 
     # Real env vars override .env inside the image. Change APP_SECRET before deploy.
     environment:

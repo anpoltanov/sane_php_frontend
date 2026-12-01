@@ -20,8 +20,10 @@ ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/do
 RUN chmod +x /usr/local/bin/install-php-extensions \
     && install-php-extensions gd intl mbstring opcache xml zip redis-6.0.2 imagick @composer-2
 
+# php:8.3-apache is Debian Trixie; the old `sane` metapackage is gone.
+# sane-utils provides scanimage and pulls in libsane1 / backend data.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends sane imagemagick \
+    && apt-get install -y --no-install-recommends sane-utils imagemagick \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 

@@ -48,10 +48,17 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          # Public repos default to provenance=mode=max, which wraps the image
+          # in an OCI index plus an untagged attestation. GHCR lists those as
+          # extra package versions. Keep one image tagged latest.
+          provenance: false
+          sbom: false
 
       - name: Generate artifact attestation
         uses: actions/attest@v4
         with:
           subject-name: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           subject-digest: ${{ steps.push.outputs.digest }}
-          push-to-registry: true
+          # Keep the attestation on GitHub. Pushing it to GHCR adds untagged
+          # and sha256-* package versions (referrers-tag fallback).
+          push-to-registry: false

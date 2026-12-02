@@ -79,8 +79,12 @@ class ScanController extends AbstractController
 
             $scanTask = new ScanTask();
             $scanTask->setDeviceName($scanners[0]);
-            $initialOptions = $this->scannerOptions($scanImageService, $cache, $scanners[0]);
-            $form = $this->createScanForm($scanTask, $scanners, $initialOptions['resolutions']);
+            $form = $this->createScanForm(
+                $scanTask,
+                $scanners,
+                [],
+                fn (string $device): array => $this->resolutionsFor($scanImageService, $cache, $scanners, $device),
+            );
             $form->handleRequest($request);
 
             if (!$form->isSubmitted() || !$form->isValid()) {
@@ -181,9 +185,14 @@ class ScanController extends AbstractController
         $device = trim($device);
 
         try {
+            $scanners = $this->scanners($scanImageService, $cache);
+            if (!in_array($device, $scanners, true)) {
+                return $this->json(['error' => 'Unknown scanner.'], Response::HTTP_BAD_REQUEST);
+            }
+
             $message = $this->scannerOptions($scanImageService, $cache, $device);
         } catch (ServiceRuntimeException $e) {
-            return $this->json(['error' => $e->getMessage()], Response::HTTP_BAD_GATEWAY);
+            return $this->json(['error' => 'Could not obtain scanner options'], Response::HTTP_BAD_GATEWAY);
         }
 
         return (new JsonResponse($message))->setEncodingOptions(
@@ -202,15 +211,41 @@ class ScanController extends AbstractController
     /**
      * @param string[] $scanners
      * @param int[] $resolutions
+     * @param null|callable(string): array $resolutionLoader
      */
-    private function createScanForm(ScanTask $scanTask, array $scanners, array $resolutions): FormInterface
-    {
+    private function createScanForm(
+        ScanTask $scanTask,
+        array $scanners,
+        array $resolutions,
+        ?callable $resolutionLoader = null,
+    ): FormInterface {
         return $this->createForm(ScanType::class, $scanTask, [
             'scanners' => $scanners,
             'resolutions' => $resolutions,
+            'resolution_loader' => $resolutionLoader,
             'action' => $this->generateUrl('scan_create'),
             'method' => 'POST',
         ]);
+    }
+
+    /**
+     * Resolutions for one allowlisted scanner. An unknown device yields an empty
+     * list so the form rejects it without calling scanimage.
+     *
+     * @param string[] $scanners
+     * @return int[]
+     */
+    private function resolutionsFor(
+        ScanImage $scanImageService,
+        CacheInterface $cache,
+        array $scanners,
+        string $device,
+    ): array {
+        if (!in_array($device, $scanners, true)) {
+            return [];
+        }
+
+        return $this->scannerOptions($scanImageService, $cache, $device)['resolutions'];
     }
 
     /**

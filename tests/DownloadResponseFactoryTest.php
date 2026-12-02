@@ -46,6 +46,21 @@ class DownloadResponseFactoryTest extends TestCase
         $this->assertSame('a_b.png', $factory->sanitizeFilename("a/b.png"));
     }
 
+    public function testAsciiFallbackStripsCharactersSymfonyRejects(): void
+    {
+        $factory = new DownloadResponseFactory();
+
+        $this->assertSame('100.pdf', $factory->asciiFallback('100%.pdf'));
+        $this->assertSame('a_bc.pdf', $factory->asciiFallback("a/b%c.pdf"));
+        $this->assertSame('scan', $factory->asciiFallback('%'));
+        $this->assertStringNotContainsString('%', $factory->asciiFallback('100%.pdf'));
+        $this->assertStringNotContainsString('\\', $factory->asciiFallback("a\\b.pdf"));
+
+        $disposition = $this->disposition($factory, '100%.pdf');
+        $this->assertStringContainsString('filename=100.pdf', $disposition);
+        $this->assertStringContainsString(rawurlencode('100%.pdf'), $disposition);
+    }
+
     private function disposition(DownloadResponseFactory $factory, string $filename): string
     {
         $file = tempnam(sys_get_temp_dir(), 'sane_dl_');

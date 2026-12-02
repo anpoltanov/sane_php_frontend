@@ -6,12 +6,14 @@ namespace App\Service;
 
 use App\Entity\ScanTask;
 use App\Service\Exception\RuntimeException;
+use Psr\Log\LoggerInterface;
 
 class ScanImage
 {
     public function __construct(
         private readonly bool $mock = false,
         private readonly string $fixturePath = '',
+        private readonly ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -123,7 +125,12 @@ class ScanImage
         }
 
         if ($exitCode !== 0) {
-            throw new RuntimeException(sprintf("scanimage failed (%d):\n%s", $exitCode, $stderr));
+            $this->logger?->error('scanimage failed', [
+                'exitCode' => $exitCode,
+                'stderr' => $stderr,
+            ]);
+
+            throw new RuntimeException(sprintf('scanimage failed (%d)', $exitCode));
         }
 
         return $stdout;

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Test;
 
+use App\Service\Exception\RuntimeException;
+use App\Service\ScanImage;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 class ScanFlowTest extends WebTestCase
@@ -51,5 +53,114 @@ class ScanFlowTest extends WebTestCase
         $this->assertResponseIsSuccessful();
         $data = json_decode((string) $client->getResponse()->getContent(), true);
         $this->assertSame([150, 300, 600], $data['resolutions']);
+    }
+
+    public function testScanAcceptsResolutionAdvertisedOnlyBySelectedDevice(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $scanned = null;
+        $this->installTwoScanners($client, $scanned);
+
+        $token = $this->csrfToken($client);
+        $client->request('POST', '/scan', [
+            'scan' => [
+                'deviceName' => 'feeder',
+                'resolution' => '1200',
+                'fileName' => 'page',
+                '_token' => $token,
+            ],
+        ]);
+
+        $this->assertResponseIsSuccessful();
+        $payload = json_decode((string) $client->getResponse()->getContent(), true);
+        $this->assertIsArray($payload);
+        $this->assertArrayHasKey('scanId', $payload);
+        $this->assertSame(['feeder', 1200], $scanned);
+    }
+
+    public function testScanRejectsResolutionMissingFromSelectedDevice(): void
+    {
+        $client = static::createClient();
+        $client->disableReboot();
+        $scanned = null;
+        $this->installTwoScanners($client, $scanned);
+
+        $token = $this->csrfToken($client);
+        $client->request('POST', '/scan', [
+            'scan' => [
+                'deviceName' => 'feeder',
+                'resolution' => '150',
+                'fileName' => 'page',
+                '_token' => $token,
+            ],
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+        $this->assertNull($scanned);
+    }
+
+    public function testScannerOptionsRejectsDeviceOutsideScannerList(): void
+    {
+        $client = static::createClient();
+        $scanImage = $this->createMock(ScanImage::class);
+        $scanImage->method('getScanners')->willReturn(['mock:scanner']);
+        $scanImage->expects($this->never())->method('getScannerOptions');
+        $client->getContainer()->set(ScanImage::class, $scanImage);
+
+        $client->request('GET', '/scanner/options?device='.rawurlencode('net:not-listed'));
+
+        $this->assertResponseStatusCodeSame(400);
+        $data = json_decode((string) $client->getResponse()->getContent(), true);
+        $this->assertSame('Unknown scanner.', $data['error']);
+    }
+
+    public function testScannerOptionsDoesNotReturnScanimageStderr(): void
+    {
+        $client = static::createClient();
+        $scanImage = $this->createMock(ScanImage::class);
+        $scanImage->method('getScanners')->willReturn(['mock:scanner']);
+        $scanImage->method('getScannerOptions')->willThrowException(
+            new RuntimeException("scanimage failed (1):\nsecret-stderr-token")
+        );
+        $client->getContainer()->set(ScanImage::class, $scanImage);
+
+        $client->request('GET', '/scanner/options?device='.rawurlencode('mock:scanner'));
+
+        $this->assertResponseStatusCodeSame(502);
+        $content = (string) $client->getResponse()->getContent();
+        $this->assertStringNotContainsString('secret-stderr-token', $content);
+        $data = json_decode($content, true);
+        $this->assertSame('Could not obtain scanner options', $data['error']);
+    }
+
+    private function csrfToken($client): string
+    {
+        $crawler = $client->request('GET', '/');
+        $this->assertResponseIsSuccessful();
+
+        return (string) $crawler->filter('input[name="scan[_token]"]')->attr('value');
+    }
+
+    /**
+     * @param mixed $scanned
+     */
+    private function installTwoScanners($client, mixed &$scanned): void
+    {
+        $fixture = dirname(__DIR__).'/tests/fixtures/sample.png';
+        $scanImage = $this->createMock(ScanImage::class);
+        $scanImage->method('getScanners')->willReturn(['flatbed', 'feeder']);
+        $scanImage->method('getScannerOptions')->willReturnCallback(static function (string $device): array {
+            return match ($device) {
+                'flatbed' => ['resolutions' => [150, 300]],
+                'feeder' => ['resolutions' => [600, 1200]],
+                default => throw new RuntimeException('unexpected device'),
+            };
+        });
+        $scanImage->method('scanToFile')->willReturnCallback(static function ($task, string $path) use (&$scanned, $fixture): void {
+            $scanned = [$task->getDeviceName(), $task->getResolution()];
+            copy($fixture, $path);
+        });
+        $client->getContainer()->set(ScanImage::class, $scanImage);
     }
 }

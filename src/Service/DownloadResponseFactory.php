@@ -40,10 +40,10 @@ class DownloadResponseFactory
             }
         }
 
-        $ascii = preg_replace('/[^\x20-\x7E]/', '', $transliterated) ?? '';
+        $ascii = $this->stripDispositionUnsafe($transliterated);
         $ascii = trim($ascii);
-        if ($ascii === '' || $ascii === '.') {
-            $extension = pathinfo($filename, PATHINFO_EXTENSION);
+        if ($ascii === '' || $ascii === '.' || $ascii === '..') {
+            $extension = $this->stripDispositionUnsafe(pathinfo($filename, PATHINFO_EXTENSION));
             $ascii = $extension !== '' ? 'scan.'.$extension : 'scan';
         }
 
@@ -56,6 +56,16 @@ class DownloadResponseFactory
         $filename = trim($filename);
 
         return $filename === '' ? 'scan' : $filename;
+    }
+
+    /**
+     * HeaderUtils::makeDisposition() rejects a fallback that is not ASCII or that contains "%", "/", or "\\".
+     */
+    private function stripDispositionUnsafe(string $value): string
+    {
+        $ascii = preg_replace('/[^\x20-\x7E]/', '', $value) ?? '';
+
+        return str_replace(['%', '/', '\\'], '', $ascii);
     }
 
     private function stream(string $filePath, string $disposition, string $mimeType): StreamedResponse

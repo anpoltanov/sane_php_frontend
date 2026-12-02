@@ -21,7 +21,7 @@ services:
     App\Service\ScanImage:
         arguments:
             $mock: '%env(bool:SCAN_MOCK)%'
-            $fixturePath: '%kernel.project_dir%/tests/fixtures/sample.jpg'
+            $fixturePath: '%kernel.project_dir%/tests/fixtures/sample.png'
 
     App\Service\ScanResultStore:
         arguments:

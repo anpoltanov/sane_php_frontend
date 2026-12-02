@@ -71,7 +71,7 @@ class ScanConverter
             throw new RuntimeException(sprintf('Unsupported format "%s"', $format));
         }
 
-        if ($format === self::FORMAT_JPEG && $this->isJpeg($sourcePath)) {
+        if ($this->isRasterFormat($sourcePath, $format)) {
             if (!copy($sourcePath, $destinationPath)) {
                 throw new RuntimeException('Unable to copy scan file');
             }
@@ -100,10 +100,18 @@ class ScanConverter
         try {
             $image->setImageFormat($format);
             if ($format === self::FORMAT_JPEG) {
+                $image->setImageCompression(\Imagick::COMPRESSION_JPEG);
                 $image->setImageCompressionQuality(85);
+            }
+            if ($format === self::FORMAT_PNG) {
+                $image->setImageCompression(\Imagick::COMPRESSION_ZIP);
             }
             if ($format === self::FORMAT_TIFF) {
                 $image->setImageCompression(\Imagick::COMPRESSION_LZW);
+            }
+            if ($format === self::FORMAT_PDF) {
+                $image->setImageCompression(\Imagick::COMPRESSION_ZIP);
+                $image->setImageCompressionQuality(100);
             }
             $image->writeImage($destinationPath);
         } finally {
@@ -169,15 +177,19 @@ class ScanConverter
         return $image;
     }
 
-    private function isJpeg(string $path): bool
+    private function isRasterFormat(string $path, string $format): bool
     {
-        $info = @getimagesize($path);
-        if ($info === false) {
-            $lower = strtolower($path);
-
-            return str_ends_with($lower, '.jpg') || str_ends_with($lower, '.jpeg');
+        $type = match ($format) {
+            self::FORMAT_JPEG => IMAGETYPE_JPEG,
+            self::FORMAT_PNG => IMAGETYPE_PNG,
+            default => null,
+        };
+        if ($type === null) {
+            return false;
         }
 
-        return $info[2] === IMAGETYPE_JPEG;
+        $info = @getimagesize($path);
+
+        return $info !== false && $info[2] === $type;
     }
 }

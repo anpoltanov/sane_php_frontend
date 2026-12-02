@@ -8,6 +8,10 @@ use App\Service\Exception\ScanNotFoundException;
 
 class ScanResultStore
 {
+    public const CANONICAL_FILENAME = 'canonical.png';
+
+    public const PREVIEW_FILENAME = 'preview.jpg';
+
     public function __construct(
         private readonly ScanConverter $converter,
         private readonly string $directory,
@@ -27,8 +31,8 @@ class ScanResultStore
         $scanDir = $this->directory.'/'.$id;
         $this->ensureDirectory($scanDir);
 
-        $canonicalPath = $scanDir.'/canonical.jpg';
-        $previewPath = $scanDir.'/preview.jpg';
+        $canonicalPath = $scanDir.'/'.self::CANONICAL_FILENAME;
+        $previewPath = $scanDir.'/'.self::PREVIEW_FILENAME;
 
         if (!@rename($canonicalSourcePath, $canonicalPath) && !@copy($canonicalSourcePath, $canonicalPath)) {
             throw new Exception\RuntimeException('Unable to store scanned image');
@@ -59,8 +63,8 @@ class ScanResultStore
         $this->assertId($id);
         $scanDir = $this->directory.'/'.$id;
         $metaFile = $scanDir.'/meta.json';
-        $canonicalPath = $scanDir.'/canonical.jpg';
-        $previewPath = $scanDir.'/preview.jpg';
+        $canonicalPath = $scanDir.'/'.self::CANONICAL_FILENAME;
+        $previewPath = $scanDir.'/'.self::PREVIEW_FILENAME;
 
         if (!is_file($metaFile) || !is_file($canonicalPath)) {
             throw new ScanNotFoundException('Scan not found or expired');

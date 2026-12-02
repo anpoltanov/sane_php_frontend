@@ -61,6 +61,7 @@ class ScanImage
             if (!copy($this->fixturePath, $outputPath)) {
                 throw new RuntimeException('Unable to copy mock scan fixture');
             }
+            $this->assertPng($outputPath);
 
             return;
         }
@@ -70,14 +71,24 @@ class ScanImage
             throw new RuntimeException('Scanner device is empty');
         }
 
+        // Lossless intermediate. JPEG, TIFF, and PDF downloads are derived from this PNG.
         $this->run(sprintf(
-            'scanimage --mode=Color --resolution=%d --format=jpeg -d %s',
+            'scanimage --mode=Color --resolution=%d --format=png -d %s',
             $scanTask->getResolution(),
             escapeshellarg($device)
         ), $outputPath);
+        $this->assertPng($outputPath);
+    }
 
-        if (!is_file($outputPath) || filesize($outputPath) === 0) {
+    private function assertPng(string $path): void
+    {
+        if (!is_file($path) || filesize($path) === 0) {
             throw new RuntimeException('Scan produced an empty file');
+        }
+
+        $header = file_get_contents($path, false, null, 0, 8);
+        if ($header !== "\x89PNG\r\n\x1a\n") {
+            throw new RuntimeException('Scan did not produce a PNG image');
         }
     }
 

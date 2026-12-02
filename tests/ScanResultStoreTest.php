@@ -21,8 +21,11 @@ class ScanResultStoreTest extends TestCase
             $loaded = $store->get($meta['id']);
 
             $this->assertSame('скан', $loaded['fileName']);
+            $this->assertStringEndsWith('/'.ScanResultStore::CANONICAL_FILENAME, $loaded['canonicalPath']);
             $this->assertFileExists($loaded['canonicalPath']);
+            $this->assertSame(IMAGETYPE_PNG, getimagesize($loaded['canonicalPath'])[2]);
             $this->assertFileExists($loaded['previewPath']);
+            $this->assertSame(IMAGETYPE_JPEG, getimagesize($loaded['previewPath'])[2]);
         } finally {
             $this->removeDir($directory);
         }
@@ -57,8 +60,8 @@ class ScanResultStoreTest extends TestCase
 
     private function copyFixture(): string
     {
-        $source = dirname(__DIR__).'/tests/fixtures/sample.jpg';
-        $copy = sys_get_temp_dir().'/sane_src_'.uniqid('', true).'.jpg';
+        $source = dirname(__DIR__).'/tests/fixtures/sample.png';
+        $copy = sys_get_temp_dir().'/sane_src_'.uniqid('', true).'.png';
         copy($source, $copy);
 
         return $copy;

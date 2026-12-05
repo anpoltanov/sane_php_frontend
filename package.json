@@ -2,7 +2,7 @@
     "devDependencies": {
         "@hotwired/stimulus": "^3.2.2",
         "@symfony/stimulus-bridge": "^3.2.2",
-        "@symfony/webpack-encore": "^4.6.1",
+        "@symfony/webpack-encore": "^7.2.1",
         "core-js": "^3.38.0",
         "file-loader": "^6.2.0",
         "regenerator-runtime": "^0.14.1",

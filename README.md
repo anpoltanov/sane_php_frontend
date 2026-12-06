@@ -4,7 +4,9 @@ This is a SANE frontend using the `scanimage` shell utility. SANE PHP Frontend i
 
 **Current stack:** PHP 8.3, Symfony 6.4 LTS, Twig, Stimulus, Bootstrap 5, Imagick (Docker), Redis cache in production.
 
-Version 0.2 contains essential functionality for listing scanners, acquiring available resolutions, and executing scan tasks.
+The UI lists scanners, scans once at a chosen resolution, shows a preview, then lets you download JPEG, PNG, TIFF, or PDF. Cyrillic file names are supported.
+
+The stored scan is a lossless PNG (`var/scans/{id}/canonical.png`, removed after 15 minutes). `scanimage --format=png` writes it. The preview is a JPEG thumbnail. A PNG download is that file unchanged. TIFF (LZW) and PDF (Flate) are converted from it, and JPEG is encoded once at quality 85 when that format is requested. PNG stays small enough for the 15-minute store and is readable by the GD fallback when Imagick is absent.
 
 ## Deploy
 
@@ -42,6 +44,7 @@ The production image sets `APP_ENV=prod` and `APP_DEBUG=0`, and ships a **placeh
 | `APP_SECRET` | **Yes** | `ThisTokenIsNotSoSecretChangeIt` | Used for CSRF and session signing. Generate with `openssl rand -hex 32` and put it in `compose.yaml`. |
 | `REDIS_URL` | **Yes** in prod | `redis://sane_php_frontend-redis` in Compose | Must match the Redis hostname. Not baked into the image. |
 | `TZ` | No | `Europe/Moscow` in Compose | Container timezone. |
+| `SCAN_MOCK` | No | `0` | Set to `1` in `.env.local` to copy `tests/fixtures/sample.png` instead of calling `scanimage`. `.env.test` already does this. |
 
 Do not commit a real `APP_SECRET`. `compose.yaml` is gitignored after you copy it from the dist file.
 
@@ -53,6 +56,14 @@ PHP 8.3 and Composer 2 are required on the host for CLI tests:
 composer install
 npm ci && npm run build
 vendor/bin/phpunit
+```
+
+Set `SCAN_MOCK=1` in `.env.local` to use a fixture image instead of a physical scanner.
+
+Local PHP server (serves Encore assets from `public/build`):
+
+```bash
+php -S 127.0.0.1:8000 -t public public/router.php
 ```
 
 To run the stack in Docker instead of pulling GHCR, copy `compose.override.yaml.dist` to `compose.override.yaml` (gitignored) and use `docker compose up --build`. The override builds the `dev` target locally.

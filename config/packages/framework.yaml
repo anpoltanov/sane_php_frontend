@@ -4,6 +4,9 @@ framework:
     csrf_protection: true
     http_method_override: false
     handle_all_throwables: true
+    # Keep the 7.x behavior. Symfony 8 will default this to true.
+    property_info:
+        with_constructor_extractor: false
 
     session:
         handler_id: null

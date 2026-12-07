@@ -2,8 +2,9 @@ body {
     background-color: #e9ecef;
 }
 
-.scan-preview__image {
-    max-width: 100%;
+.scan-preview .scan-preview__image {
+    display: block;
+    max-width: min(100%, 50vw);
     height: auto;
     background: #fff;
 }

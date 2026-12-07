@@ -5,9 +5,6 @@
         <a class="navbar-brand" href="/">Home</a>
     </header>
     <div class="container mt-4">
-        <div class="row">
-            <div class="col-sm-8">{% block page_contents %}{% endblock %}</div>
-            <div class="col-sm-4">{% block sidebar_contents %}{% endblock %}</div>
-        </div>
+        {% block page_contents %}{% endblock %}
     </div>
 {% endblock %}

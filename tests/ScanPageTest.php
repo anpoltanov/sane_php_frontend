@@ -51,6 +51,27 @@ class ScanPageTest extends WebTestCase
         $this->assertSelectorExists('.scan-preview[hidden]');
     }
 
+    public function testScanLayoutPutsTheFormLeftOfThePreview(): void
+    {
+        $client = static::createClient();
+        $this->mockScanImage($client);
+
+        $crawler = $client->request('GET', '/');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertSelectorExists('.scan-layout > .scan-layout__form.col-12.col-lg-6 form[data-scan-target="form"]');
+        $this->assertSelectorExists('.scan-layout > .scan-layout__result.col-12.col-lg-6 .scan-preview[hidden]');
+        $this->assertSelectorExists('.scan-layout__result [data-scan-target="downloadButton"]');
+        $this->assertSelectorExists('.scan-layout__result input[name="downloadFormat"]');
+
+        $columns = $crawler->filter('.scan-layout > .col-12');
+        $this->assertCount(2, $columns);
+        $this->assertGreaterThan(0, $columns->eq(0)->filter('form')->count());
+        $this->assertSame(0, $columns->eq(0)->filter('.scan-preview')->count());
+        $this->assertGreaterThan(0, $columns->eq(1)->filter('.scan-preview')->count());
+        $this->assertSame(0, $columns->eq(1)->filter('form')->count());
+    }
+
     private function mockScanImage($client): void
     {
         $scanImage = $this->createMock(ScanImage::class);

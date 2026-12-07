@@ -12,15 +12,15 @@ RUN npm ci && npm run build
 ################################################################################
 # PHP + Apache + SANE + Imagick
 ################################################################################
-FROM php:8.3-apache AS base
+FROM php:8.5-apache AS base
 
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
 ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/download/install-php-extensions /usr/local/bin/
 RUN chmod +x /usr/local/bin/install-php-extensions \
-    && install-php-extensions gd intl mbstring opcache xml zip redis-6.0.2 imagick @composer-2
+    && install-php-extensions gd intl mbstring opcache xml zip redis-6.3.0 imagick @composer-2
 
-# php:8.3-apache is Debian Trixie; the old `sane` metapackage is gone.
+# php:8.5-apache is Debian Trixie; the old `sane` metapackage is gone.
 # sane-utils provides scanimage and pulls in libsane1 / backend data.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends sane-utils imagemagick \

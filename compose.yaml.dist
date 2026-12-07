@@ -38,7 +38,7 @@ services:
 
   redis:
     container_name: sane_php_frontend-redis
-    image: redis:7.2.4
+    image: redis:8.12.1
     networks:
       - default
     restart: always

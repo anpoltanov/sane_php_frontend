@@ -2,7 +2,7 @@
 
 This is a SANE frontend using the `scanimage` shell utility. SANE PHP Frontend is a web user interface.
 
-**Current stack:** PHP 8.3, Symfony 6.4 LTS, Twig, Stimulus, Bootstrap 5, Imagick (Docker), Redis cache in production.
+**Current stack:** PHP 8.5, Symfony 7.4 LTS, Twig, Stimulus, Bootstrap 5, Imagick (Docker), Redis cache in production.
 
 The UI lists scanners, scans once at a chosen resolution, shows a preview, then lets you download JPEG, PNG, TIFF, or PDF. Cyrillic file names are supported.
 
@@ -50,7 +50,7 @@ Do not commit a real `APP_SECRET`. `compose.yaml` is gitignored after you copy i
 
 ## Development
 
-PHP 8.3 and Composer 2 are required on the host for CLI tests:
+PHP 8.5 and Composer 2 are required on the host for CLI tests:
 
 ```bash
 composer install

@@ -1,15 +1,7 @@
 {
-    "devDependencies": {
-        "@hotwired/stimulus": "^3.2.2",
-        "@symfony/stimulus-bridge": "^3.2.2",
-        "@symfony/webpack-encore": "^4.6.1",
-        "core-js": "^3.38.0",
-        "file-loader": "^6.2.0",
-        "regenerator-runtime": "^0.14.1",
-        "webpack-notifier": "^1.15.0"
-    },
-    "license": "UNLICENSED",
     "private": true,
+    "license": "UNLICENSED",
+    "type": "module",
     "scripts": {
         "dev-server": "encore dev-server",
         "dev": "encore dev",
@@ -19,5 +11,20 @@
     "dependencies": {
         "@popperjs/core": "^2.11.8",
         "bootstrap": "^5.3.3"
+    },
+    "devDependencies": {
+        "@babel/core": "^8.0.0",
+        "@babel/preset-env": "^8.0.0",
+        "@hotwired/stimulus": "^3.2.2",
+        "@symfony/stimulus-bridge": "^4.0.3",
+        "@symfony/webpack-encore": "^7.2.1",
+        "core-js": "^3.38.0",
+        "cssnano": "^7.1.2",
+        "file-loader": "^6.2.0",
+        "postcss": "^8.5.6",
+        "regenerator-runtime": "^0.14.1",
+        "webpack": "^5.82.0",
+        "webpack-cli": "^6.0.0",
+        "webpack-notifier": "^1.15.0"
     }
 }

@@ -3,7 +3,7 @@
 ################################################################################
 # Frontend assets (Encore). Copied into prod/test images only.
 ################################################################################
-FROM node:20-bookworm-slim AS assets
+FROM node:22-bookworm-slim AS assets
 WORKDIR /app
 COPY package.json package-lock.json webpack.config.js ./
 COPY assets ./assets

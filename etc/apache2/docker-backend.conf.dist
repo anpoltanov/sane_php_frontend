@@ -18,6 +18,7 @@
                 AllowOverride None
                 Require all granted
                 AddType application/x-httpd-php .php
+                AddType application/manifest+json .webmanifest
                 FallbackResource /index.php
 
                 <IfModule mod_negotiation.c>

@@ -8,7 +8,6 @@ use App\Entity\ScanTask;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\ChoiceType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
-use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
@@ -30,10 +29,6 @@ class ScanType extends AbstractType
             ->add('resolution', ChoiceType::class, [
                 'label' => 'Resolution (DPI)',
                 'choices' => $this->labeledChoices($resolutions),
-            ])
-            ->add('fileName', TextType::class, [
-                'required' => false,
-                'label' => 'File name',
             ])
             ->add('submit', SubmitType::class, [
                 'label' => 'Scan',

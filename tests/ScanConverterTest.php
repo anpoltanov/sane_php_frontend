@@ -56,6 +56,52 @@ class ScanConverterTest extends TestCase
         }
     }
 
+    public function testTiffExportUsesLzw(): void
+    {
+        if (!extension_loaded('imagick')) {
+            $this->markTestSkipped('imagick is required for TIFF export');
+        }
+
+        $converter = new ScanConverter();
+        $destination = sys_get_temp_dir().'/sane_convert_'.uniqid('', true).'.tiff';
+
+        try {
+            $converter->convert($this->fixture(), $destination, ScanConverter::FORMAT_TIFF);
+            $image = new \Imagick($destination);
+            try {
+                $this->assertSame(\Imagick::COMPRESSION_LZW, $image->getImageCompression());
+            } finally {
+                $image->clear();
+                $image->destroy();
+            }
+        } finally {
+            @unlink($destination);
+        }
+    }
+
+    public function testJpegExportUsesQuality85(): void
+    {
+        if (!extension_loaded('imagick')) {
+            $this->markTestSkipped('imagick is required to read JPEG quality');
+        }
+
+        $converter = new ScanConverter();
+        $destination = sys_get_temp_dir().'/sane_convert_'.uniqid('', true).'.jpg';
+
+        try {
+            $converter->convert($this->fixture(), $destination, ScanConverter::FORMAT_JPEG);
+            $image = new \Imagick($destination);
+            try {
+                $this->assertSame(85, $image->getImageCompressionQuality());
+            } finally {
+                $image->clear();
+                $image->destroy();
+            }
+        } finally {
+            @unlink($destination);
+        }
+    }
+
     public function testPdfExport(): void
     {
         if (!extension_loaded('imagick')) {

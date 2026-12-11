@@ -17,7 +17,6 @@ class ScanFlowTest extends WebTestCase
         $this->assertResponseIsSuccessful();
 
         $form = $crawler->selectButton('Scan')->form([
-            'scan[fileName]' => 'скан',
             'scan[resolution]' => '300',
         ]);
         $client->submit($form);
@@ -45,6 +44,66 @@ class ScanFlowTest extends WebTestCase
         $this->assertStringContainsString(rawurlencode('скан.pdf'), $disposition);
     }
 
+    public function testFileNameIsNotAcceptedOnTheScanForm(): void
+    {
+        $client = static::createClient();
+        $token = $this->csrfToken($client);
+        $client->request('POST', '/scan', [
+            'scan' => [
+                'deviceName' => 'mock:scanner',
+                'resolution' => '300',
+                'fileName' => 'too-early',
+                '_token' => $token,
+            ],
+        ]);
+
+        $this->assertResponseStatusCodeSame(422);
+    }
+
+    public function testFormatEstimateMatchesTheDownloadedFile(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/');
+        $form = $crawler->selectButton('Scan')->form([
+            'scan[resolution]' => '300',
+        ]);
+        $client->submit($form);
+        $this->assertResponseIsSuccessful();
+        $payload = json_decode((string) $client->getResponse()->getContent(), true);
+        $this->assertIsArray($payload);
+        $this->assertMatchesRegularExpression('/^\d{4}_\d{2}_\d{2}_\d{2}_\d{2}_\d{2}$/', $payload['fileName']);
+
+        $id = $payload['scanId'];
+        $sizes = [];
+        $formats = ['png', 'jpeg'];
+        if (extension_loaded('imagick')) {
+            $formats[] = 'tiff';
+            $formats[] = 'pdf';
+        }
+
+        foreach ($formats as $format) {
+            $client->request('GET', sprintf('/scan/%s/estimate?format=%s', $id, $format));
+            $this->assertResponseIsSuccessful();
+            $estimate = json_decode((string) $client->getResponse()->getContent(), true);
+            $this->assertIsArray($estimate);
+            $this->assertSame($format, $estimate['format']);
+            $this->assertGreaterThan(0, $estimate['bytes']);
+            $sizes[$format] = $estimate['bytes'];
+
+            $client->request('GET', sprintf('/scan/%s/download?format=%s&filename=%s', $id, $format, rawurlencode('page')));
+            $this->assertResponseIsSuccessful();
+            $this->assertSame((string) $estimate['bytes'], (string) $client->getResponse()->headers->get('content-length'));
+        }
+
+        $this->assertNotSame($sizes['png'], $sizes['jpeg']);
+
+        $client->request('GET', sprintf('/scan/%s/estimate?format=gif', $id));
+        $this->assertResponseStatusCodeSame(400);
+
+        $client->request('GET', '/scan/'.str_repeat('ab', 16).'/estimate?format=png');
+        $this->assertResponseStatusCodeSame(404);
+    }
+
     public function testScannerOptionsAcceptsColonInDeviceName(): void
     {
         $client = static::createClient();
@@ -67,7 +126,6 @@ class ScanFlowTest extends WebTestCase
             'scan' => [
                 'deviceName' => 'feeder',
                 'resolution' => '1200',
-                'fileName' => 'page',
                 '_token' => $token,
             ],
         ]);
@@ -91,7 +149,6 @@ class ScanFlowTest extends WebTestCase
             'scan' => [
                 'deviceName' => 'feeder',
                 'resolution' => '150',
-                'fileName' => 'page',
                 '_token' => $token,
             ],
         ]);

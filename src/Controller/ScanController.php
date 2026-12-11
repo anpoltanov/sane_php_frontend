@@ -172,6 +172,28 @@ class ScanController extends AbstractController
         );
     }
 
+    #[Route('/scan/{id}/estimate', name: 'scan_estimate', methods: ['GET'], requirements: ['id' => '[a-f0-9]{32}'])]
+    public function estimateAction(string $id, Request $request, ScanResultStore $scanStore): JsonResponse
+    {
+        $format = strtolower((string) $request->query->get('format', ScanConverter::FORMAT_JPEG));
+        if (!in_array($format, ScanConverter::formats(), true)) {
+            throw new BadRequestHttpException('Unsupported file format');
+        }
+
+        try {
+            $bytes = $scanStore->estimateBytes($id, $format);
+        } catch (ScanNotFoundException $e) {
+            throw new NotFoundHttpException($e->getMessage(), $e);
+        } catch (ServiceRuntimeException $e) {
+            throw new BadRequestHttpException($e->getMessage(), $e);
+        }
+
+        return $this->json([
+            'format' => $format,
+            'bytes' => $bytes,
+        ]);
+    }
+
     #[Route('/scanner/options', name: 'scanner_options', methods: ['GET'])]
     public function getScannerOptionsAction(
         Request $request,

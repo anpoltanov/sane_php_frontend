@@ -6,6 +6,7 @@
     <div
         data-controller="scan"
         data-scan-download-template-value="{{ path('scan_download', {id: '00000000000000000000000000000000'}) }}"
+        data-scan-estimate-template-value="{{ path('scan_estimate', {id: '00000000000000000000000000000000'}) }}"
         data-scan-options-url-value="{{ path('scanner_options') }}"
     >
         {% if success or error %}
@@ -33,9 +34,6 @@
                     {{ form_row(form.resolution, { attr: {
                         'data-scan-target': 'resolution'
                     } }) }}
-                    {{ form_row(form.fileName, { attr: {
-                        'data-scan-target': 'filename'
-                    } }) }}
                     {{ form_row(form.submit, { attr: {
                         'data-scan-target': 'submitButton'
                     } }) }}
@@ -45,30 +43,46 @@
 
             <div class="col-12 col-lg-6 scan-layout__result">
                 <div class="scan-preview d-none mt-4 mt-lg-0" hidden data-scan-target="preview">
+                    <div class="scan-download mb-4">
+                        <label class="form-label" for="download-file-name">File name</label>
+                        <input
+                            type="text"
+                            class="form-control mb-3"
+                            id="download-file-name"
+                            name="filename"
+                            maxlength="50"
+                            autocomplete="off"
+                            spellcheck="false"
+                            data-scan-target="filename"
+                        >
+
+                        <fieldset class="mb-3" data-action="change->scan#changeFormat">
+                            <legend class="form-label">File format</legend>
+                            {% for format in formats %}
+                                <div class="form-check form-check-inline">
+                                    <input
+                                        class="form-check-input"
+                                        type="radio"
+                                        name="downloadFormat"
+                                        id="format-{{ format }}"
+                                        value="{{ format }}"
+                                        data-scan-target="format"
+                                        {% if loop.first %}checked{% endif %}
+                                    >
+                                    <label class="form-check-label" for="format-{{ format }}">{{ format|upper }}</label>
+                                </div>
+                            {% endfor %}
+                        </fieldset>
+
+                        <p class="text-muted mb-3" data-scan-target="sizeEstimate" aria-live="polite">Estimated size: …</p>
+
+                        <button type="button" class="btn btn-primary" data-action="scan#download" data-scan-target="downloadButton">
+                            Download
+                        </button>
+                    </div>
+
                     <h2 class="h5">Preview</h2>
-                    <img alt="Scan preview" class="scan-preview__image img-fluid border rounded mb-3" data-scan-target="previewImage">
-
-                    <fieldset class="mb-3">
-                        <legend class="form-label">File format</legend>
-                        {% for format in formats %}
-                            <div class="form-check form-check-inline">
-                                <input
-                                    class="form-check-input"
-                                    type="radio"
-                                    name="downloadFormat"
-                                    id="format-{{ format }}"
-                                    value="{{ format }}"
-                                    data-scan-target="format"
-                                    {% if loop.first %}checked{% endif %}
-                                >
-                                <label class="form-check-label" for="format-{{ format }}">{{ format|upper }}</label>
-                            </div>
-                        {% endfor %}
-                    </fieldset>
-
-                    <button type="button" class="btn btn-primary" data-action="scan#download" data-scan-target="downloadButton">
-                        Download
-                    </button>
+                    <img alt="Scan preview" class="scan-preview__image img-fluid border rounded" data-scan-target="previewImage">
                 </div>
             </div>
         </div>

@@ -90,11 +90,56 @@ class ScanResultStore
     public function export(string $id, string $format): string
     {
         $scan = $this->get($id);
-        $format = strtolower($format);
+        $format = $this->assertFormat($format);
         $destination = dirname($scan['canonicalPath']).'/export.'.$format;
-        $this->converter->convert($scan['canonicalPath'], $destination, $format);
+        if (is_file($destination) && filesize($destination) > 0) {
+            return $destination;
+        }
+
+        $temporary = $destination.'.'.bin2hex(random_bytes(4)).'.part';
+        try {
+            $this->converter->convert($scan['canonicalPath'], $temporary, $format);
+            if (is_file($destination) && filesize($destination) > 0) {
+                @unlink($temporary);
+
+                return $destination;
+            }
+            if (!@rename($temporary, $destination)) {
+                throw new Exception\RuntimeException('Unable to store exported scan');
+            }
+        } catch (\Throwable $e) {
+            if (is_file($temporary)) {
+                @unlink($temporary);
+            }
+            if ($e instanceof Exception\RuntimeException) {
+                throw $e;
+            }
+
+            throw new Exception\RuntimeException('Unable to export scan', 0, $e);
+        }
 
         return $destination;
+    }
+
+    /**
+     * Size of the file a download of this format would save.
+     * PNG is a byte copy of the canonical scan. JPEG (quality 85), TIFF (LZW),
+     * and PDF (Flate) are measured from that same encoder. The page labels the
+     * number as an estimate.
+     */
+    public function estimateBytes(string $id, string $format): int
+    {
+        $format = $this->assertFormat($format);
+        if ($format === ScanConverter::FORMAT_PNG) {
+            $bytes = filesize($this->get($id)['canonicalPath']);
+        } else {
+            $bytes = filesize($this->export($id, $format));
+        }
+        if ($bytes === false) {
+            throw new Exception\RuntimeException('Unable to estimate file size');
+        }
+
+        return $bytes;
     }
 
     public function cleanupExpired(): void
@@ -112,6 +157,16 @@ class ScanResultStore
                 $this->removeDir($dir);
             }
         }
+    }
+
+    private function assertFormat(string $format): string
+    {
+        $format = strtolower($format);
+        if (!in_array($format, ScanConverter::formats(), true)) {
+            throw new Exception\RuntimeException(sprintf('Unsupported format "%s"', $format));
+        }
+
+        return $format;
     }
 
     private function assertId(string $id): void

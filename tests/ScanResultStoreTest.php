@@ -50,6 +50,50 @@ class ScanResultStoreTest extends TestCase
         }
     }
 
+    public function testPngEstimateIsTheCanonicalFileAndOtherFormatsMatchExport(): void
+    {
+        $directory = sys_get_temp_dir().'/sane_store_'.uniqid('', true);
+        $store = new ScanResultStore(new ScanConverter(), $directory, 900);
+
+        try {
+            $meta = $store->save($this->copyFixture(), 'doc', 'mock:scanner', 300);
+            $canonical = $store->get($meta['id'])['canonicalPath'];
+            $this->assertSame(filesize($canonical), $store->estimateBytes($meta['id'], 'PNG'));
+
+            $jpegBytes = $store->estimateBytes($meta['id'], 'jpeg');
+            $jpegExport = $store->export($meta['id'], 'jpeg');
+            $this->assertSame($jpegBytes, filesize($jpegExport));
+            $this->assertSame(IMAGETYPE_JPEG, getimagesize($jpegExport)[2]);
+            $this->assertNotSame(filesize($canonical), $jpegBytes);
+
+            touch($jpegExport, time() - 120);
+            clearstatcache(true, $jpegExport);
+            $mtime = filemtime($jpegExport);
+            $this->assertSame($jpegBytes, $store->estimateBytes($meta['id'], 'jpeg'));
+            clearstatcache(true, $jpegExport);
+            $this->assertSame($mtime, filemtime($jpegExport));
+
+            if (extension_loaded('imagick')) {
+                $tiffBytes = $store->estimateBytes($meta['id'], 'tiff');
+                $tiff = new \Imagick($store->export($meta['id'], 'tiff'));
+                try {
+                    $this->assertSame(\Imagick::COMPRESSION_LZW, $tiff->getImageCompression());
+                    $this->assertSame($tiffBytes, filesize($store->export($meta['id'], 'tiff')));
+                } finally {
+                    $tiff->clear();
+                    $tiff->destroy();
+                }
+
+                $pdfBytes = $store->estimateBytes($meta['id'], 'pdf');
+                $pdf = (string) file_get_contents($store->export($meta['id'], 'pdf'));
+                $this->assertStringContainsString('FlateDecode', $pdf);
+                $this->assertSame($pdfBytes, strlen($pdf));
+            }
+        } finally {
+            $this->removeDir($directory);
+        }
+    }
+
     public function testInvalidIdIsRejected(): void
     {
         $store = new ScanResultStore(new ScanConverter(), sys_get_temp_dir().'/sane_store_invalid', 900);

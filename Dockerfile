@@ -12,7 +12,8 @@ RUN npm ci && npm run build
 ################################################################################
 # PHP + Apache + SANE + Imagick
 ################################################################################
-FROM php:8.5-apache AS base
+# 17 Dec 2026 security release. Stay on 8.5: phpredis 6.3.0 does not compile on 8.6.
+FROM php:8.5.14-apache AS base
 
 RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
 
@@ -20,7 +21,7 @@ ADD https://github.com/mlocati/docker-php-extension-installer/releases/latest/do
 RUN chmod +x /usr/local/bin/install-php-extensions \
     && install-php-extensions gd intl mbstring opcache xml zip redis-6.3.0 imagick @composer-2
 
-# php:8.5-apache is Debian Trixie; the old `sane` metapackage is gone.
+# php:8.5.14-apache is Debian Trixie; the old `sane` metapackage is gone.
 # sane-utils provides scanimage and pulls in libsane1 / backend data.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends sane-utils imagemagick \
